@@ -8,18 +8,57 @@ import { Globe, Shuffle, Lock, Unlock, Copy, Download } from "lucide-react";
  *  i18n (EN/DA)
  * ======================================================= */
 const t = {
-  en: { /* ...samme som før... */ },
-  da: { /* ...samme som før... */ },
+  en: {
+    appTitle: "D&D NPC Generator",
+    subtitle: "Weighted races • 100 professions • 100 traits • EN/DA",
+    fields: {
+      name: "Name",
+      gender: "Gender",
+      race: "Race",
+      profession: "Profession",
+      appearance: "Appearance",
+      speech: "Speech",
+      movement: "Movement",
+      demeanor: "Demeanor",
+    },
+    buttons: {
+      roll: "Roll!",
+      lockAll: "Lock All",
+      unlockAll: "Unlock All",
+      copyText: "Copy (text)",
+      copyJson: "Copy (JSON)",
+      copyMJ: "Copy (Midjourney Web)",
+    },
+    outputTitle: "Output",
+    genderUnrevealed: "Unrevealed",
+    common: { lock: "Lock", locked: "Locked", locksLabel: "Locks:" },
+  },
+  da: {
+    appTitle: "D&D NPC Generator",
+    subtitle: "Vægtede racer • 100 professioner • 100 kendetegn • EN/DA",
+    fields: {
+      name: "Navn",
+      gender: "Køn",
+      race: "Race",
+      profession: "Profession",
+      appearance: "Udseende",
+      speech: "Tale",
+      movement: "Bevægelse",
+      demeanor: "Væsen",
+    },
+    buttons: {
+      roll: "Rul!",
+      lockAll: "Lås alle",
+      unlockAll: "Lås alle op",
+      copyText: "Kopiér (tekst)",
+      copyJson: "Kopiér (JSON)",
+      copyMJ: "Kopiér (Midjourney Web)",
+    },
+    outputTitle: "Output",
+    genderUnrevealed: "Uoplyst",
+    common: { lock: "Lås", locked: "Låst", locksLabel: "Låse:" },
+  },
 };
-function useLang(onLangChange) {
-  const [lang, setLang] = useState("da");
-  useEffect(() => {
-    onLangChange && onLangChange(lang);
-  }, [lang]);
-  const tr = t[lang];
-  return { lang, setLang, tr };
-}
-
 /** =========================================================
  *  Trait data – 100 each (EN + DA)
  * ======================================================= */
