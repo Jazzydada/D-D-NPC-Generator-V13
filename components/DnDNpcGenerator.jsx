@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 
+import { Globe, Shuffle, Lock, Unlock, Copy, Download } from "lucide-react";
+
 /** =========================================================
  *  i18n (EN/DA)
  * ======================================================= */
@@ -247,18 +249,82 @@ const raceMap = {
  *  Helpers
  * ======================================================= */
 const roll = (arr) => arr[Math.floor(Math.random() * arr.length)];
-const weightedRoll = (items, weightMap) => { /* ...samme som før... */ };
-function weightedGender() { /* ...samme som før... */ }
-function generateName(race, gender) { /* ...samme som før... */ }
-function seedFromString(s = "") { /* ...samme som før... */ }
-function buildMidjourneyPromptWeb(npc) { /* ...samme som før... */ }
 
+const weightedRoll = (items, weightMap = {}) => {
+  const weights = items.map((it) => weightMap[it] ?? 1);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++) {
+    if (r < weights[i]) return items[i];
+    r -= weights[i];
+  }
+  return items[items.length - 1];
+};
+
+// En simpel navnegenerator uden den store "names"-database.
+// (Virker fint — du kan altid skifte tilbage til din store liste senere)
+const FIRST_MALE = [
+  "Alric","Tomas","Cedric","Willem","Marcus","Victor","Joran","Edric","Rowan","Gareth"
+];
+const FIRST_FEMALE = [
+  "Elira","Selene","Mara","Fiona","Katarina","Isolde","Lydia","Clara","Helena","Amelia"
+];
+const SURNAMES = [
+  "Blackwood","Fairweather","Ravenshadow","Ashford","Thorne","Hawke","Kingsley","Storme","Flint","Hartwell"
+];
+
+function generateName(race, gender) {
+  const firstPool =
+    gender === "Female" ? FIRST_FEMALE
+    : gender === "Male"   ? FIRST_MALE
+    : [...FIRST_MALE, ...FIRST_FEMALE];
+  const first = roll(firstPool);
+  const last = roll(SURNAMES);
+  return `${first} ${last}`;
+}
+
+function seedFromString(s = "") {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return (h % 99999) + 1;
+}
+
+function buildMidjourneyPromptWeb(npc) {
+  // Altid engelsk prompt-tekst
+  const genderOut = displayGenderFor(npc.race, npc.gender, t.en);
+  const parts = [
+    "fantasy character portrait, head & shoulders",
+    `${npc.race} ${genderOut} ${npc.profession}`,
+    `demeanor: ${npc.demeanor}`,
+    `appearance details: ${npc.appearance}`,
+    `speaking style: ${npc.speech}`,
+    `movement vibe: ${npc.movement}`,
+    "rich lighting, painterly detail, sharp focus, neutral background, subtle costume matching the role, color harmony, (no modern items), (no text)"
+  ];
+  const seed = seedFromString(npc.name || `${npc.race}-${npc.profession}`);
+  return `${parts.join(", ")} --ar 2:3 --v 6 --style raw --s 250 --seed ${seed}`;
+}
 /** =========================================================
  *  State + Component
  * ======================================================= */
 function useNPC(initialFactory) {
   const [npc, setNpc] = useState(() => initialFactory());
-  const reroll = (locks, tables) => { /* ...samme som før... */ };
+  const reroll = (locks, tables) => {
+    setNpc((prev) => {
+      const gender = locks.gender ? prev.gender : weightedGender();
+      const race   = locks.race   ? prev.race   : weightedRoll(races, raceWeights);
+      return {
+        name:       locks.name       ? prev.name       : generateName(race, gender),
+        gender,
+        race,
+        profession: locks.profession ? prev.profession : roll(tables.professions),
+        appearance: locks.appearance ? prev.appearance : roll(tables.appearances),
+        speech:     locks.speech     ? prev.speech     : roll(tables.speech),
+        movement:   locks.movement   ? prev.movement   : roll(tables.movement),
+        demeanor:   locks.demeanor   ? prev.demeanor   : roll(tables.demeanor),
+      };
+    });
+  };
   return { npc, setNpc, reroll };
 }
 
@@ -428,7 +494,7 @@ ${tr.fields.demeanor}: ${npc.demeanor}`,
             </button>
             <button
               className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg transition-colors duration-200"
-              onClick={() => copy(buildMidjourneyPrompt(npc))}
+              onClick={() => copy(buildMidjourneyPromptWeb(npc))}
               title="Copy Midjourney prompt"
             >
               <Copy className="w-4 h-4 inline mr-1" />
