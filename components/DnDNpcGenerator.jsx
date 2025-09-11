@@ -62,12 +62,11 @@ const t = {
 function useLang(onLangChange) {
   const [lang, setLang] = useState("da");
   useEffect(() => {
-    onLangChange && onLangChange(lang);
+    if (onLangChange) onLangChange(lang);
   }, [lang, onLangChange]);
   const tr = t[lang];
   return { lang, setLang, tr };
 }
-
 /** =========================================================
  *  Trait data – 100 each (EN + DA)
  * ======================================================= */
