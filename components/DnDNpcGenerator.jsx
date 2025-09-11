@@ -284,7 +284,7 @@ function buildMidjourneyPromptWeb(npc) {
   const genderOut = displayGenderFor(npc.race, npc.gender, t.en);
   const parts = [
     "fantasy character portrait, head & shoulders",
-    `${npc.race} ${genderOut} ${npc.profession}`,
+    `${npc.race} from Dungeons & Dragons, ${genderOut} ${npc.profession}`,
     `demeanor: ${npc.demeanor}`,
     `appearance details: ${npc.appearance}`,
     `speaking style: ${npc.speech}`,
