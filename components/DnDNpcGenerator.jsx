@@ -343,6 +343,18 @@ function buildMidjourneyPromptWeb(npc) {
   const seed = seedFromString(npc.name || `${npc.race}-${npc.profession}`);
   return `${parts.join(", ")} --ar 2:3 --v 6 --style raw --s 250 --seed ${seed}`;
 }
+
+// ---- Language sync helpers ----
+function translateValue(val, fromArr, toArr) {
+  if (!val) return val;
+  const i = fromArr.indexOf(val);
+  if (i !== -1 && i < toArr.length) return toArr[i];
+  // hvis værdien i forvejen er fra “toArr”, behold den:
+  const j = toArr.indexOf(val);
+  if (j !== -1) return val;
+  return val; // fallback
+}
+
 /** =========================================================
  *  State + Component
  * ======================================================= */
@@ -381,7 +393,35 @@ export default function DnDNpcGenerator({ embed = false }) {
     movement: false,
     demeanor: false,
   });
-  const locksRef = React.useRef(locks);
+// Husk hvilken language vi kom fra
+const prevLangRef = React.useRef(lang);
+
+// Når lang skifter, oversæt de nuværende tekst-værdier til samme index i det nye sprog
+useEffect(() => {
+  if (prevLangRef.current === lang) return;
+
+  const fromTables =
+    prevLangRef.current === "da"
+      ? { professions: PROFESSIONS_DA, appearances: APPEARANCE_DA, speech: SPEECH_DA, movement: MOVEMENT_DA, demeanor: DEMEANOR_DA }
+      : { professions: PROFESSIONS_EN, appearances: APPEARANCE_EN, speech: SPEECH_EN, movement: MOVEMENT_EN, demeanor: DEMEANOR_EN };
+
+  const toTables = tables; // aktuelle tabeller for 'lang'
+
+  // Oversæt kun de 5 traitfelter; navn/race/køn lader vi være
+  // (respekter låse: hvis feltet er låst, rør vi det ikke)
+  setNpc(prev => ({
+    ...prev,
+    profession: locks.profession ? prev.profession : translateValue(prev.profession, fromTables.professions, toTables.professions),
+    appearance: locks.appearance ? prev.appearance : translateValue(prev.appearance, fromTables.appearances, toTables.appearances),
+    speech:     locks.speech     ? prev.speech     : translateValue(prev.speech,     fromTables.speech,     toTables.speech),
+    movement:   locks.movement   ? prev.movement   : translateValue(prev.movement,   fromTables.movement,   toTables.movement),
+    demeanor:   locks.demeanor   ? prev.demeanor   : translateValue(prev.demeanor,   fromTables.demeanor,   toTables.demeanor),
+  }));
+
+  prevLangRef.current = lang;
+}, [lang, tables, locks, setNpc]);
+  
+const locksRef = React.useRef(locks);
   useEffect(() => { locksRef.current = locks; }, [locks]);
 
   const { npc, reroll } = useNPC(() => {
