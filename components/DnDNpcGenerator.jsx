@@ -148,6 +148,99 @@ function getTables(lang) {
     ? { professions: PROFESSIONS_DA, appearances: APPEARANCE_DA, speech: SPEECH_DA, movement: MOVEMENT_DA, demeanor: DEMEANOR_DA }
     : { professions: PROFESSIONS_EN, appearances: APPEARANCE_EN, speech: SPEECH_EN, movement: MOVEMENT_EN, demeanor: DEMEANOR_EN };
 }
+/** =========================================================
+ *  Gender (weighted) + hidden-gender races
+ * ======================================================= */
+const genders = ["Male", "Female", "Non-binary", "Hermaphrodite"];
+function weightedGender() {
+  const r = Math.random() * 100;
+  if (r < 48) return "Male";
+  if (r < 96) return "Female";
+  if (r < 98) return "Non-binary";
+  return "Hermaphrodite";
+}
+const genderHiddenRaces = new Set(["Dragonborn", "Lizardfolk", "Kobold"]);
+function displayGenderFor(race, gender, tr) {
+  return genderHiddenRaces.has(race) ? tr.genderUnrevealed : gender;
+}
+
+/** =========================================================
+ *  Races (weighted) + map to name-keys
+ * ======================================================= */
+const races = [
+  "Human","Half-Elf","High Elf","Wood Elf","Dark Elf (Drow)","Mountain Dwarf","Hill Dwarf",
+  "Lightfoot Halfling","Stout Halfling","Forest Gnome","Rock Gnome","Half-Orc","Orc","Tiefling",
+  "Dragonborn","Aasimar","Tabaxi","Tortle","Kenku","Kobold","Goliath","Firbolg",
+  "Genasi (Air)","Genasi (Earth)","Genasi (Fire)","Genasi (Water)","Loxodon","Leonin","Minotaur",
+  "Changeling","Shifter","Warforged","Vedalken","Owlin","Harengon","Satyr","Triton",
+  "Yuan-ti Pureblood","Lizardfolk","Bugbear","Goblin","Hobgoblin","Kalashtar",
+];
+
+const raceWeights = {
+  Human: 40,
+  "Half-Elf": 6,
+  "High Elf": 6,
+  "Wood Elf": 6,
+  "Dark Elf (Drow)": 4,
+  "Mountain Dwarf": 6,
+  "Hill Dwarf": 6,
+  "Lightfoot Halfling": 4,
+  "Stout Halfling": 4,
+  "Forest Gnome": 4,
+  "Rock Gnome": 4,
+  "Half-Orc": 4,
+  Orc: 3,
+  Tiefling: 3,
+  Dragonborn: 3,
+  Aasimar: 3,
+  // alle andre = 1
+};
+
+const raceMap = {
+  Human: "human",
+  "Half-Elf": "elf",
+  "High Elf": "elf",
+  "Wood Elf": "elf",
+  "Dark Elf (Drow)": "drow",
+  "Mountain Dwarf": "dwarf",
+  "Hill Dwarf": "dwarf",
+  "Lightfoot Halfling": "halfling",
+  "Stout Halfling": "halfling",
+  "Forest Gnome": "gnome",
+  "Rock Gnome": "gnome",
+  "Half-Orc": "halforc",
+  Orc: "halforc",
+  Tiefling: "tiefling",
+  Dragonborn: "dragonborn",
+  Aasimar: "human",
+  Tabaxi: "tabaxi",
+  Tortle: "tortle",
+  Kenku: "kenku",
+  Kobold: "kobold",
+  Goliath: "goliath",
+  Firbolg: "firbolg",
+  "Genasi (Air)": "genasi",
+  "Genasi (Earth)": "genasi",
+  "Genasi (Fire)": "genasi",
+  "Genasi (Water)": "genasi",
+  Loxodon: "loxodon",
+  Leonin: "leonin",
+  Minotaur: "minotaur",
+  Changeling: "changeling",
+  Shifter: "shifter",
+  Warforged: "warforged",
+  Vedalken: "vedalken",
+  Owlin: "owlin",
+  Harengon: "harengon",
+  Satyr: "satyr",
+  Triton: "triton",
+  "Yuan-ti Pureblood": "yuanti",
+  Lizardfolk: "lizardfolk",
+  Bugbear: "bugbear",
+  Goblin: "goblin",
+  Hobgoblin: "hobgoblin",
+  Kalashtar: "kalashtar",
+};
 
 /** =========================================================
  *  Helpers
