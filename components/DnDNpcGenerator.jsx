@@ -148,6 +148,7 @@ function getTables(lang) {
     ? { professions: PROFESSIONS_DA, appearances: APPEARANCE_DA, speech: SPEECH_DA, movement: MOVEMENT_DA, demeanor: DEMEANOR_DA }
     : { professions: PROFESSIONS_EN, appearances: APPEARANCE_EN, speech: SPEECH_EN, movement: MOVEMENT_EN, demeanor: DEMEANOR_EN };
 }
+
 /** =========================================================
  *  Gender (weighted) + hidden-gender races
  * ======================================================= */
@@ -293,7 +294,159 @@ export default function DnDNpcGenerator({ embed = false }) {
     };
   });
 
-  // ...resten af komponenten (samme som før)...
+  if (!npc.name) npc.name = generateName(npc.race, npc.gender);
+
+  const textOut = useMemo(
+    () => `${tr.fields.name}: ${npc.name}
+${tr.fields.gender}: ${displayGenderFor(npc.race, npc.gender, tr)}
+${tr.fields.race}: ${npc.race}
+${tr.fields.profession}: ${npc.profession}
+${tr.fields.appearance}: ${npc.appearance}
+${tr.fields.speech}: ${npc.speech}
+${tr.fields.movement}: ${npc.movement}
+${tr.fields.demeanor}: ${npc.demeanor}`,
+    [npc, tr]
+  );
+
+  const jsonOut = useMemo(
+    () => JSON.stringify(
+      { ...npc, displayGender: displayGenderFor(npc.race, npc.gender, tr), lang },
+      null, 2
+    ),
+    [npc, tr, lang]
+  );
+
+  const copy = async (str) => {
+    try {
+      await navigator.clipboard.writeText(str);
+    } catch (e) {
+      console.log('Copy failed:', e);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <div className="max-w-4xl mx-auto p-6 space-y-8">
+        {/* Header */}
+        <header className="text-center space-y-4">
+          <div className="flex justify-center gap-2 mb-4">
+            <button
+              className={`px-4 py-2 rounded-lg transition-all duration-200 ${
+                lang === "en" 
+                  ? "bg-emerald-500 text-white shadow-lg" 
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              }`}
+              onClick={() => setLang("en")}
+            >
+              <Globe className="w-4 h-4 inline mr-1" />
+              EN
+            </button>
+            <button
+              className={`px-4 py-2 rounded-lg transition-all duration-200 ${
+                lang === "da" 
+                  ? "bg-emerald-500 text-white shadow-lg" 
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              }`}
+              onClick={() => setLang("da")}
+            >
+              <Globe className="w-4 h-4 inline mr-1" />
+              DA
+            </button>
+          </div>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-400 to-purple-400 bg-clip-text text-transparent">
+            {tr.appTitle}
+          </h1>
+          <p className="text-slate-400">{tr.subtitle}</p>
+        </header>
+
+        {/* Character Cards */}
+        <div className="grid gap-4 md:grid-cols-2">
+          {[
+            { key: 'name', value: npc.name },
+            { key: 'gender', value: displayGenderFor(npc.race, npc.gender, tr) },
+            { key: 'race', value: npc.race },
+            { key: 'profession', value: npc.profession },
+            { key: 'appearance', value: npc.appearance },
+            { key: 'speech', value: npc.speech },
+            { key: 'movement', value: npc.movement },
+            { key: 'demeanor', value: npc.demeanor },
+          ].map(({ key, value }) => (
+            <FieldCard
+              key={key}
+              tr={tr}
+              label={tr.fields[key]}
+              value={value}
+              locked={locks[key]}
+              onLock={() => setLocks(s => ({ ...s, [key]: !s[key] }))}
+            />
+          ))}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="space-y-6">
+          <div className="text-center">
+            <button
+              className="px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold rounded-xl shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-200"
+              onClick={() => reroll(locks, tables)}
+            >
+              <Shuffle className="w-5 h-5 inline mr-2" />
+              {tr.buttons.roll}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors duration-200"
+              onClick={() => setLocks(Object.fromEntries(Object.keys(locks).map(k => [k, true])))}
+            >
+              <Lock className="w-4 h-4 inline mr-1" />
+              {tr.buttons.lockAll}
+            </button>
+            <button
+              className="px-4 py-2 bg-pink-600 hover:bg-pink-500 text-white rounded-lg transition-colors duration-200"
+              onClick={() => setLocks(Object.fromEntries(Object.keys(locks).map(k => [k, false])))}
+            >
+              <Unlock className="w-4 h-4 inline mr-1" />
+              {tr.buttons.unlockAll}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors duration-200"
+              onClick={() => copy(textOut)}
+            >
+              <Copy className="w-4 h-4 inline mr-1" />
+              {tr.buttons.copyText}
+            </button>
+            <button
+              className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors duration-200"
+              onClick={() => copy(jsonOut)}
+            >
+              <Download className="w-4 h-4 inline mr-1" />
+              {tr.buttons.copyJson}
+            </button>
+            <button
+              className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg transition-colors duration-200"
+              onClick={() => copy(buildMidjourneyPrompt(npc))}
+              title="Copy Midjourney prompt"
+            >
+              <Copy className="w-4 h-4 inline mr-1" />
+              {tr.buttons.copyMJ}
+            </button>
+          </div>
+        </div>
+
+        {/* Character Summary */}
+        <section className="bg-slate-800/50 backdrop-blur-sm rounded-xl p-6 border border-slate-700">
+          <h2 className="text-xl font-semibold mb-4 text-emerald-400">{tr.outputTitle}</h2>
+          <pre className="whitespace-pre-wrap text-sm bg-slate-900/60 rounded-lg p-4 border border-slate-700 text-slate-200">
+            {textOut}
+          </pre>
+        </section>
+      </div>
+    </div>
+  );
 }
 
 function FieldCard({ label, value, locked, onLock, tr }) {
