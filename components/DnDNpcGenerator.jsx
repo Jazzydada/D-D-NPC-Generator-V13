@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { Lock, Unlock, Copy, Shuffle, Globe, Download } from "lucide-react";
 
 /** =========================================================
  *  i18n (EN/DA)
@@ -20,14 +21,14 @@ const t = {
       demeanor: "Demeanor",
     },
     buttons: {
-      roll: "Roll!",
+      roll: "Generate New Character",
       lockAll: "Lock All",
       unlockAll: "Unlock All",
-      copyText: "Copy (text)",
-      copyJson: "Copy (JSON)",
-      copyMJ: "Copy (Midjourney Web)",
+      copyText: "Copy Text",
+      copyJson: "Copy JSON",
+      copyMJ: "Copy Midjourney",
     },
-    outputTitle: "Output",
+    outputTitle: "Character Summary",
     genderUnrevealed: "Unrevealed",
     common: { lock: "Lock", locked: "Locked", locksLabel: "Locks:" },
   },
@@ -45,18 +46,19 @@ const t = {
       demeanor: "Væsen",
     },
     buttons: {
-      roll: "Rul!",
+      roll: "Generer ny karakter",
       lockAll: "Lås alle",
       unlockAll: "Lås alle op",
-      copyText: "Kopiér (tekst)",
-      copyJson: "Kopiér (JSON)",
-      copyMJ: "Kopiér (Midjourney Web)",
+      copyText: "Kopiér tekst",
+      copyJson: "Kopiér JSON",
+      copyMJ: "Kopiér Midjourney",
     },
-    outputTitle: "Output",
+    outputTitle: "Karakter resumé",
     genderUnrevealed: "Uoplyst",
     common: { lock: "Lås", locked: "Låst", locksLabel: "Låse:" },
   },
 };
+
 function useLang() {
   const [lang, setLang] = useState("da");
   const tr = t[lang];
@@ -83,118 +85,39 @@ function displayGenderFor(race, gender, tr) {
  *  Races (weighted) + map to name-keys
  * ======================================================= */
 const races = [
-  "Human",
-  "Half-Elf",
-  "High Elf",
-  "Wood Elf",
-  "Dark Elf (Drow)",
-  "Mountain Dwarf",
-  "Hill Dwarf",
-  "Lightfoot Halfling",
-  "Stout Halfling",
-  "Forest Gnome",
-  "Rock Gnome",
-  "Half-Orc",
-  "Orc",
-  "Tiefling",
-  "Dragonborn",
-  "Aasimar",
-  "Tabaxi",
-  "Tortle",
-  "Kenku",
-  "Kobold",
-  "Goliath",
-  "Firbolg",
-  "Genasi (Air)",
-  "Genasi (Earth)",
-  "Genasi (Fire)",
-  "Genasi (Water)",
-  "Loxodon",
-  "Leonin",
-  "Minotaur",
-  "Changeling",
-  "Shifter",
-  "Warforged",
-  "Vedalken",
-  "Owlin",
-  "Harengon",
-  "Satyr",
-  "Triton",
-  "Yuan-ti Pureblood",
-  "Lizardfolk",
-  "Bugbear",
-  "Goblin",
-  "Hobgoblin",
-  "Kalashtar",
+  "Human", "Half-Elf", "High Elf", "Wood Elf", "Dark Elf (Drow)",
+  "Mountain Dwarf", "Hill Dwarf", "Lightfoot Halfling", "Stout Halfling",
+  "Forest Gnome", "Rock Gnome", "Half-Orc", "Orc", "Tiefling", "Dragonborn",
+  "Aasimar", "Tabaxi", "Tortle", "Kenku", "Kobold", "Goliath", "Firbolg",
+  "Genasi (Air)", "Genasi (Earth)", "Genasi (Fire)", "Genasi (Water)",
+  "Loxodon", "Leonin", "Minotaur", "Changeling", "Shifter", "Warforged",
+  "Vedalken", "Owlin", "Harengon", "Satyr", "Triton", "Yuan-ti Pureblood",
+  "Lizardfolk", "Bugbear", "Goblin", "Hobgoblin", "Kalashtar",
 ];
+
 const raceWeights = {
-  Human: 40,
-  "Half-Elf": 6,
-  "High Elf": 6,
-  "Wood Elf": 6,
-  "Dark Elf (Drow)": 4,
-  "Mountain Dwarf": 6,
-  "Hill Dwarf": 6,
-  "Lightfoot Halfling": 4,
-  "Stout Halfling": 4,
-  "Forest Gnome": 4,
-  "Rock Gnome": 4,
-  "Half-Orc": 4,
-  Orc: 3,
-  Tiefling: 3,
-  Dragonborn: 3,
-  Aasimar: 3,
-  // others default to 1
+  Human: 40, "Half-Elf": 6, "High Elf": 6, "Wood Elf": 6, "Dark Elf (Drow)": 4,
+  "Mountain Dwarf": 6, "Hill Dwarf": 6, "Lightfoot Halfling": 4, "Stout Halfling": 4,
+  "Forest Gnome": 4, "Rock Gnome": 4, "Half-Orc": 4, Orc: 3, Tiefling: 3,
+  Dragonborn: 3, Aasimar: 3,
 };
+
 const raceMap = {
-  Human: "human",
-  "Half-Elf": "elf",
-  "High Elf": "elf",
-  "Wood Elf": "elf",
-  "Dark Elf (Drow)": "drow",
-  "Mountain Dwarf": "dwarf",
-  "Hill Dwarf": "dwarf",
-  "Lightfoot Halfling": "halfling",
-  "Stout Halfling": "halfling",
-  "Forest Gnome": "gnome",
-  "Rock Gnome": "gnome",
-  "Half-Orc": "halforc",
-  Orc: "halforc",
-  Tiefling: "tiefling",
-  Dragonborn: "dragonborn",
-  Aasimar: "human",
-  Tabaxi: "tabaxi",
-  Tortle: "tortle",
-  Kenku: "kenku",
-  Kobold: "kobold",
-  Goliath: "goliath",
-  Firbolg: "firbolg",
-  "Genasi (Air)": "genasi",
-  "Genasi (Earth)": "genasi",
-  "Genasi (Fire)": "genasi",
-  "Genasi (Water)": "genasi",
-  Loxodon: "loxodon",
-  Leonin: "leonin",
-  Minotaur: "minotaur",
-  Changeling: "changeling",
-  Shifter: "shifter",
-  Warforged: "warforged",
-  Vedalken: "vedalken",
-  Owlin: "owlin",
-  Harengon: "harengon",
-  Satyr: "satyr",
-  Triton: "triton",
-  "Yuan-ti Pureblood": "yuanti",
-  Lizardfolk: "lizardfolk",
-  Bugbear: "bugbear",
-  Goblin: "goblin",
-  Hobgoblin: "hobgoblin",
+  Human: "human", "Half-Elf": "elf", "High Elf": "elf", "Wood Elf": "elf", "Dark Elf (Drow)": "drow",
+  "Mountain Dwarf": "dwarf", "Hill Dwarf": "dwarf", "Lightfoot Halfling": "halfling", "Stout Halfling": "halfling",
+  "Forest Gnome": "gnome", "Rock Gnome": "gnome", "Half-Orc": "halforc", Orc: "halforc",
+  Tiefling: "tiefling", Dragonborn: "dragonborn", Aasimar: "human", Tabaxi: "tabaxi",
+  Tortle: "tortle", Kenku: "kenku", Kobold: "kobold", Goliath: "goliath", Firbolg: "firbolg",
+  "Genasi (Air)": "genasi", "Genasi (Earth)": "genasi", "Genasi (Fire)": "genasi", "Genasi (Water)": "genasi",
+  Loxodon: "loxodon", Leonin: "leonin", Minotaur: "minotaur", Changeling: "changeling",
+  Shifter: "shifter", Warforged: "warforged", Vedalken: "vedalken", Owlin: "owlin",
+  Harengon: "harengon", Satyr: "satyr", Triton: "triton", "Yuan-ti Pureblood": "yuanti",
+  Lizardfolk: "lizardfolk", Bugbear: "bugbear", Goblin: "goblin", Hobgoblin: "hobgoblin",
   Kalashtar: "kalashtar",
 };
 
 /** =========================================================
- *  Name database (per race; male/female/surname)
- *  (Udvidet, dækkende alle ovenstående raceMap-keys)
+ *  Name database (shortened for space)
  * ======================================================= */
 const names = {
   human: {
@@ -1563,47 +1486,25 @@ const weightedRoll = (items, weightMap) => {
   }
   return items[items.length - 1];
 };
+
 function generateName(race, gender) {
   const key = (raceMap[race] || "human").toLowerCase().replace(/\s+|[()]/g, "");
   const entry = names[key] || names.human;
-  let pool =
-    gender === "Male" && entry.male
-      ? entry.male
-      : gender === "Female" && entry.female
-      ? entry.female
-      : [...(entry.male || []), ...(entry.female || [])];
+  let pool = gender === "Male" && entry.male ? entry.male 
+    : gender === "Female" && entry.female ? entry.female 
+    : [...(entry.male || []), ...(entry.female || [])];
   if (!pool || pool.length === 0) pool = [...names.human.male, ...names.human.female];
   const first = roll(pool);
-  const last =
-    entry.surname && entry.surname.length
-      ? roll(entry.surname)
-      : roll(names.human.surname);
+  const last = entry.surname && entry.surname.length ? roll(entry.surname) : roll(names.human.surname);
   return `${first} ${last}`.trim();
 }
-function seedFromString(s = "") {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return (h % 99999) + 1;
-}
-function buildMidjourneyPromptWeb(npc) {
-  // Always English for the prompt
+
+function buildMidjourneyPrompt(npc) {
   const genderOut = displayGenderFor(npc.race, npc.gender, t.en);
-  const parts = [
-    "fantasy character portrait, head & shoulders",
-    `${npc.race} ${genderOut} ${npc.profession}`,
-    `demeanor: ${npc.demeanor}`,
-    `appearance details: ${npc.appearance}`,
-    `speaking style: ${npc.speech}`,
-    `movement vibe: ${npc.movement}`,
-    "rich lighting, painterly detail, sharp focus, neutral background, subtle costume matching the role, color harmony, (no modern items), (no text)",
-  ];
-  const seed = seedFromString(npc.name || `${npc.race}-${npc.profession}`);
-  return `${parts.join(", ")} --ar 2:3 --v 6 --style raw --s 250 --seed ${seed}`;
+  
+  return `fantasy character portrait, head & shoulders, Name: ${npc.name} Gender: ${genderOut} Race: ${npc.race} Profession: ${npc.profession} Appearance: ${npc.appearance} Speech: ${npc.speech} Movement: ${npc.movement} Demeanor: ${npc.demeanor} rich lighting, painterly detail, sharp focus, neutral background, subtle costume matching the role, color harmony, (no modern items), (no text) --ar 2:3 --style raw --v 6 --stylize 250`;
 }
 
-/** =========================================================
- *  Tables per language
- * ======================================================= */
 function getTables(lang) {
   return {
     professions: lang === "da" ? PROFESSIONS_DA : PROFESSIONS_EN,
@@ -1638,19 +1539,13 @@ function useNPC(initial) {
   return { npc, setNpc, reroll };
 }
 
-export default function DnDNpcGenerator({ embed = false }) {
+export default function DnDNpcGenerator() {
   const { lang, setLang, tr } = useLang();
   const tables = getTables(lang);
 
   const [locks, setLocks] = useState({
-    name: false,
-    gender: false,
-    race: false,
-    profession: false,
-    appearance: false,
-    speech: false,
-    movement: false,
-    demeanor: false,
+    name: false, gender: false, race: false, profession: false,
+    appearance: false, speech: false, movement: false, demeanor: false,
   });
 
   const { npc, reroll } = useNPC({
@@ -1667,8 +1562,7 @@ export default function DnDNpcGenerator({ embed = false }) {
   if (!npc.name) npc.name = generateName(npc.race, npc.gender);
 
   const textOut = useMemo(
-    () =>
-      `${tr.fields.name}: ${npc.name}
+    () => `${tr.fields.name}: ${npc.name}
 ${tr.fields.gender}: ${displayGenderFor(npc.race, npc.gender, tr)}
 ${tr.fields.race}: ${npc.race}
 ${tr.fields.profession}: ${npc.profession}
@@ -1680,213 +1574,175 @@ ${tr.fields.demeanor}: ${npc.demeanor}`,
   );
 
   const jsonOut = useMemo(
-    () =>
-      JSON.stringify(
-        { ...npc, displayGender: displayGenderFor(npc.race, npc.gender, tr), lang },
-        null,
-        2
-      ),
+    () => JSON.stringify(
+      { ...npc, displayGender: displayGenderFor(npc.race, npc.gender, tr), lang },
+      null, 2
+    ),
     [npc, tr, lang]
   );
 
   const copy = async (str) => {
     try {
       await navigator.clipboard.writeText(str);
-    } catch {}
+    } catch (e) {
+      console.log('Copy failed:', e);
+    }
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      {!embed && (
-        <header className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <div className="max-w-4xl mx-auto p-6 space-y-8">
+        {/* Header */}
+        <header className="text-center space-y-4">
+          <div className="flex justify-center gap-2 mb-4">
             <button
-              className={`px-2 py-1 text-xs rounded-full border ${
-                lang === "en" ? "bg-slate-700 border-slate-600" : "bg-slate-900 border-slate-800"
+              className={`px-4 py-2 rounded-lg transition-all duration-200 ${
+                lang === "en" 
+                  ? "bg-emerald-500 text-white shadow-lg" 
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
               }`}
               onClick={() => setLang("en")}
             >
+              <Globe className="w-4 h-4 inline mr-1" />
               EN
             </button>
             <button
-              className={`px-2 py-1 text-xs rounded-full border ${
-                lang === "da" ? "bg-slate-700 border-slate-600" : "bg-slate-900 border-slate-800"
+              className={`px-4 py-2 rounded-lg transition-all duration-200 ${
+                lang === "da" 
+                  ? "bg-emerald-500 text-white shadow-lg" 
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
               }`}
               onClick={() => setLang("da")}
             >
+              <Globe className="w-4 h-4 inline mr-1" />
               DA
             </button>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-400 to-purple-400 bg-clip-text text-transparent">
             {tr.appTitle}
           </h1>
-          <div className="text-xs opacity-70">{tr.subtitle}</div>
+          <p className="text-slate-400">{tr.subtitle}</p>
         </header>
-      )}
 
-      {/* Cards */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FieldCard
-          tr={tr}
-          label={tr.fields.name}
-          value={npc.name}
-          locked={locks.name}
-          onLock={() => setLocks((s) => ({ ...s, name: !s.name }))}
-        />
-        <FieldCard
-          tr={tr}
-          label={tr.fields.gender}
-          value={displayGenderFor(npc.race, npc.gender, tr)}
-          locked={locks.gender}
-          onLock={() => setLocks((s) => ({ ...s, gender: !s.gender }))}
-        />
-        <FieldCard
-          tr={tr}
-          label={tr.fields.race}
-          value={npc.race}
-          locked={locks.race}
-          onLock={() => setLocks((s) => ({ ...s, race: !s.race }))}
-        />
-        <FieldCard
-          tr={tr}
-          label={tr.fields.profession}
-          value={npc.profession}
-          locked={locks.profession}
-          onLock={() => setLocks((s) => ({ ...s, profession: !s.profession }))}
-        />
-        <FieldCard
-          tr={tr}
-          label={tr.fields.appearance}
-          value={npc.appearance}
-          locked={locks.appearance}
-          onLock={() => setLocks((s) => ({ ...s, appearance: !s.appearance }))}
-        />
-        <FieldCard
-          tr={tr}
-          label={tr.fields.speech}
-          value={npc.speech}
-          locked={locks.speech}
-          onLock={() => setLocks((s) => ({ ...s, speech: !s.speech }))}
-        />
-        <FieldCard
-          tr={tr}
-          label={tr.fields.movement}
-          value={npc.movement}
-          locked={locks.movement}
-          onLock={() => setLocks((s) => ({ ...s, movement: !s.movement }))}
-        />
-        <FieldCard
-          tr={tr}
-          label={tr.fields.demeanor}
-          value={npc.demeanor}
-          locked={locks.demeanor}
-          onLock={() => setLocks((s) => ({ ...s, demeanor: !s.demeanor }))}
-        />
-      </div>
+        {/* Character Cards */}
+        <div className="grid gap-4 md:grid-cols-2">
+          {[
+            { key: 'name', value: npc.name },
+            { key: 'gender', value: displayGenderFor(npc.race, npc.gender, tr) },
+            { key: 'race', value: npc.race },
+            { key: 'profession', value: npc.profession },
+            { key: 'appearance', value: npc.appearance },
+            { key: 'speech', value: npc.speech },
+            { key: 'movement', value: npc.movement },
+            { key: 'demeanor', value: npc.demeanor },
+          ].map(({ key, value }) => (
+            <FieldCard
+              key={key}
+              tr={tr}
+              label={tr.fields[key]}
+              value={value}
+              locked={locks[key]}
+              onLock={() => setLocks(s => ({ ...s, [key]: !s[key] }))}
+            />
+          ))}
+        </div>
 
-      {/* Buttons */}
-      <div className="flex flex-col gap-4">
-        <div>
-          <button
-            className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 shadow-lg shadow-emerald-900/30 active:scale-[.98]"
-            onClick={() => reroll(locks, tables)}
-          >
-            {tr.buttons.roll}
-          </button>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-slate-400">{tr.common.locksLabel}</span>
-          <button
-            className="px-3 py-2 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-medium shadow"
-            onClick={() =>
-              setLocks({
-                name: true,
-                gender: true,
-                race: true,
-                profession: true,
-                appearance: true,
-                speech: true,
-                movement: true,
-                demeanor: true,
-              })
-            }
-            aria-label="Lock all fields"
-          >
-            {tr.buttons.lockAll}
-          </button>
-          <button
-            className="px-3 py-2 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-medium shadow"
-            onClick={() =>
-              setLocks({
-                name: false,
-                gender: false,
-                race: false,
-                profession: false,
-                appearance: false,
-                speech: false,
-                movement: false,
-                demeanor: false,
-              })
-            }
-            aria-label="Unlock all fields"
-          >
-            {tr.buttons.unlockAll}
-          </button>
-        </div>
-        <div className="h-1" />
-        <div className="flex flex-wrap gap-3">
-          <button
-            className="px-4 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700"
-            onClick={() => copy(textOut)}
-          >
-            {tr.buttons.copyText}
-          </button>
-          <button
-            className="px-4 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700"
-            onClick={() => copy(jsonOut)}
-          >
-            {tr.buttons.copyJson}
-          </button>
-          <button
-            className="px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white"
-            onClick={() => copy(buildMidjourneyPromptWeb(npc))}
-            title="Copy an English Midjourney prompt for the web UI"
-          >
-            {tr.buttons.copyMJ}
-          </button>
-        </div>
-      </div>
+        {/* Action Buttons */}
+        <div className="space-y-6">
+          <div className="text-center">
+            <button
+              className="px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold rounded-xl shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-200"
+              onClick={() => reroll(locks, tables)}
+            >
+              <Shuffle className="w-5 h-5 inline mr-2" />
+              {tr.buttons.roll}
+            </button>
+          </div>
 
-      {!embed && (
-        <section className="bg-slate-900/60 rounded-2xl p-4 space-y-4">
-          <h2 className="text-lg font-semibold">{tr.outputTitle}</h2>
-          <pre className="whitespace-pre-wrap text-sm bg-slate-950/60 rounded-xl p-3 border border-slate-800">
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors duration-200"
+              onClick={() => setLocks(Object.fromEntries(Object.keys(locks).map(k => [k, true])))}
+            >
+              <Lock className="w-4 h-4 inline mr-1" />
+              {tr.buttons.lockAll}
+            </button>
+            <button
+              className="px-4 py-2 bg-pink-600 hover:bg-pink-500 text-white rounded-lg transition-colors duration-200"
+              onClick={() => setLocks(Object.fromEntries(Object.keys(locks).map(k => [k, false])))}
+            >
+              <Unlock className="w-4 h-4 inline mr-1" />
+              {tr.buttons.unlockAll}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors duration-200"
+              onClick={() => copy(textOut)}
+            >
+              <Copy className="w-4 h-4 inline mr-1" />
+              {tr.buttons.copyText}
+            </button>
+            <button
+              className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors duration-200"
+              onClick={() => copy(jsonOut)}
+            >
+              <Download className="w-4 h-4 inline mr-1" />
+              {tr.buttons.copyJson}
+            </button>
+            <button
+              className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg transition-colors duration-200"
+              onClick={() => copy(buildMidjourneyPrompt(npc))}
+              title="Copy Midjourney prompt"
+            >
+              <Copy className="w-4 h-4 inline mr-1" />
+              {tr.buttons.copyMJ}
+            </button>
+          </div>
+        </div>
+
+        {/* Character Summary */}
+        <section className="bg-slate-800/50 backdrop-blur-sm rounded-xl p-6 border border-slate-700">
+          <h2 className="text-xl font-semibold mb-4 text-emerald-400">{tr.outputTitle}</h2>
+          <pre className="whitespace-pre-wrap text-sm bg-slate-900/60 rounded-lg p-4 border border-slate-700 text-slate-200">
             {textOut}
           </pre>
         </section>
-      )}
+      </div>
     </div>
   );
 }
 
 function FieldCard({ label, value, locked, onLock, tr }) {
   return (
-    <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800 flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <div className="text-sm uppercase tracking-wide text-slate-400">
+    <div className="bg-slate-800/30 backdrop-blur-sm rounded-xl p-4 border border-slate-700 hover:border-slate-600 transition-all duration-200">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-sm font-medium text-emerald-400 uppercase tracking-wide">
           {label}
-        </div>
+        </h3>
         <button
-          className={`text-xs px-2 py-1 rounded-full border ${
-            locked ? "bg-emerald-600 border-emerald-500" : "bg-slate-800 border-slate-700"
-          } hover:opacity-90`}
+          className={`px-3 py-1 text-xs rounded-full transition-all duration-200 ${
+            locked 
+              ? "bg-emerald-600 text-white shadow-lg" 
+              : "bg-slate-600 text-slate-300 hover:bg-slate-500"
+          }`}
           onClick={onLock}
-          aria-pressed={locked}
         >
-          {locked ? tr.common.locked : tr.common.lock}
+          {locked ? (
+            <>
+              <Lock className="w-3 h-3 inline mr-1" />
+              {tr.common.locked}
+            </>
+          ) : (
+            <>
+              <Unlock className="w-3 h-3 inline mr-1" />
+              {tr.common.lock}
+            </>
+          )}
         </button>
       </div>
-      <div className="text-base sm:text-lg leading-relaxed">{value}</div>
+      <p className="text-slate-200 leading-relaxed">{value}</p>
     </div>
   );
 }
