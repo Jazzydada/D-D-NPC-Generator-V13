@@ -8,8 +8,8 @@ import { Globe, Shuffle, Lock, Unlock, Copy, Download } from "lucide-react";
  * ======================================================= */
 const t = {
   en: {
-    appTitle: "Asaheims NPC Generator",
-    subtitle: "Weighted races • 100 professions • 100 traits • EN/DA",
+    appTitle: "RPG NPC Generator",
+    subtitle: "Weighted races • 100 professions • 400 traits • Made by Asaheim.dk",
     fields: {
       name: "Name",
       gender: "Gender",
@@ -33,8 +33,8 @@ const t = {
     common: { lock: "Lock", locked: "Locked", locksLabel: "Locks:" },
   },
   da: {
-    appTitle: "D&D NPC Generator",
-    subtitle: "Vægtede racer • 100 professioner • 100 kendetegn • EN/DA",
+    appTitle: "RPG NPC Generator",
+    subtitle: "Vægtede racer • 100 professioner • 400 kendetegn • Lavet af Asaheim.dk",
     fields: {
       name: "Navn",
       gender: "Køn",
