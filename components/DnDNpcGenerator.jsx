@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import { Globe, Shuffle, Lock, Unlock, Copy, Download } from "lucide-react";
 
 /** =========================================================
@@ -8,7 +8,7 @@ import { Globe, Shuffle, Lock, Unlock, Copy, Download } from "lucide-react";
  * ======================================================= */
 const t = {
   en: {
-    appTitle: "D&D NPC Generator",
+    appTitle: "Asaheims NPC Generator",
     subtitle: "Weighted races • 100 professions • 100 traits • EN/DA",
     fields: {
       name: "Name",
@@ -43,7 +43,7 @@ const t = {
       appearance: "Udseende",
       speech: "Tale",
       movement: "Bevægelse",
-      demeanor: "Væsen",
+      demeanor: "Sindelag",
     },
     buttons: {
       roll: "Rul!",
@@ -61,12 +61,11 @@ const t = {
 
 function useLang(onLangChange) {
   const [lang, setLang] = useState("da");
-  useEffect(() => {
-    if (onLangChange) onLangChange(lang);
-  }, [lang, onLangChange]);
+  useEffect(() => { onLangChange?.(lang); }, [lang, onLangChange]);
   const tr = t[lang];
   return { lang, setLang, tr };
 }
+
 /** =========================================================
  *  Trait data – 100 each (EN + DA)
  * ======================================================= */
@@ -295,14 +294,12 @@ function buildMidjourneyPromptWeb(npc) {
   return `${parts.join(", ")} --ar 2:3 --v 6 --style raw --s 250 --seed ${seed}`;
 }
 
-// Language table switcher
 function getTables(lang) {
   return lang === "da"
     ? { professions: PROFESSIONS_DA, appearances: APPEARANCE_DA, speech: SPEECH_DA, movement: MOVEMENT_DA, demeanor: DEMEANOR_DA }
     : { professions: PROFESSIONS_EN, appearances: APPEARANCE_EN, speech: SPEECH_EN, movement: MOVEMENT_EN, demeanor: DEMEANOR_EN };
 }
 
-// Translate by index between arrays
 function translateValue(val, fromArr, toArr) {
   if (!val) return val;
   const i = fromArr.indexOf(val);
@@ -313,30 +310,36 @@ function translateValue(val, fromArr, toArr) {
 }
 
 /** =========================================================
- *  State + Component
+ *  State hooks
  * ======================================================= */
-function useNPC(initialFactory) {
-  const [npc, setNpc] = useState(() => initialFactory());
+function useNPC() {
+  const [npc, setNpc] = useState(null);
+
   const reroll = (locks, tables) => {
     setNpc((prev) => {
-      const gender = locks.gender ? prev.gender : weightedGender();
-      const race   = locks.race   ? prev.race   : weightedRoll(races, raceWeights);
+      const gender = locks?.gender && prev ? prev.gender : weightedGender();
+      const race   = locks?.race   && prev ? prev.race   : weightedRoll(races, raceWeights);
       return {
-        name:       locks.name       ? prev.name       : generateName(race, gender),
+        name:       locks?.name       && prev ? prev.name       : generateName(race, gender),
         gender,
         race,
-        profession: locks.profession ? prev.profession : roll(tables.professions),
-        appearance: locks.appearance ? prev.appearance : roll(tables.appearances),
-        speech:     locks.speech     ? prev.speech     : roll(tables.speech),
-        movement:   locks.movement   ? prev.movement   : roll(tables.movement),
-        demeanor:   locks.demeanor   ? prev.demeanor   : roll(tables.demeanor),
+        profession: locks?.profession && prev ? prev.profession : roll(tables.professions),
+        appearance: locks?.appearance && prev ? prev.appearance : roll(tables.appearances),
+        speech:     locks?.speech     && prev ? prev.speech     : roll(tables.speech),
+        movement:   locks?.movement   && prev ? prev.movement   : roll(tables.movement),
+        demeanor:   locks?.demeanor   && prev ? prev.demeanor   : roll(tables.demeanor),
       };
     });
   };
+
   return { npc, setNpc, reroll };
 }
 
+/** =========================================================
+ *  Component
+ * ======================================================= */
 export default function DnDNpcGenerator({ embed = false }) {
+  // Hooks FIRST, always same order:
   const { lang, setLang, tr } = useLang();
   const tables = useMemo(() => getTables(lang), [lang]);
 
@@ -345,11 +348,14 @@ export default function DnDNpcGenerator({ embed = false }) {
     appearance: false, speech: false, movement: false, demeanor: false,
   });
 
-  // Create NPC first so setNpc exists before effects use it
-  const { npc, setNpc, reroll } = useNPC(() => {
+  const { npc, setNpc, reroll } = useNPC();
+
+  // Første NPC efter mount (stabil SSR/CSR)
+  useEffect(() => {
+    if (npc) return;
     const gender = weightedGender();
     const race = weightedRoll(races, raceWeights);
-    return {
+    setNpc({
       gender,
       race,
       profession: roll(tables.professions),
@@ -358,12 +364,14 @@ export default function DnDNpcGenerator({ embed = false }) {
       movement: roll(tables.movement),
       demeanor: roll(tables.demeanor),
       name: generateName(race, gender),
-    };
-  });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [npc]);
 
-  // Translate trait values when language changes (respect locks)
-  const prevLangRef = React.useRef(lang);
+  // Sprogskift: oversæt eksisterende felter (respekter locks)
+  const prevLangRef = useRef(lang);
   useEffect(() => {
+    if (!npc) return;
     if (prevLangRef.current === lang) return;
 
     const fromTables =
@@ -371,49 +379,52 @@ export default function DnDNpcGenerator({ embed = false }) {
         ? { professions: PROFESSIONS_DA, appearances: APPEARANCE_DA, speech: SPEECH_DA, movement: MOVEMENT_DA, demeanor: DEMEANOR_DA }
         : { professions: PROFESSIONS_EN, appearances: APPEARANCE_EN, speech: SPEECH_EN, movement: MOVEMENT_EN, demeanor: DEMEANOR_EN };
 
-    const toTables = tables;
-
     setNpc((prev) => ({
       ...prev,
-      profession: locks.profession ? prev.profession : translateValue(prev.profession, fromTables.professions, toTables.professions),
-      appearance: locks.appearance ? prev.appearance : translateValue(prev.appearance, fromTables.appearances, toTables.appearances),
-      speech:     locks.speech     ? prev.speech     : translateValue(prev.speech,     fromTables.speech,     toTables.speech),
-      movement:   locks.movement   ? prev.movement   : translateValue(prev.movement,   fromTables.movement,   toTables.movement),
-      demeanor:   locks.demeanor   ? prev.demeanor   : translateValue(prev.demeanor,   fromTables.demeanor,   toTables.demeanor),
+      profession: locks.profession ? prev.profession : translateValue(prev.profession, fromTables.professions, tables.professions),
+      appearance: locks.appearance ? prev.appearance : translateValue(prev.appearance, fromTables.appearances, tables.appearances),
+      speech:     locks.speech     ? prev.speech     : translateValue(prev.speech,     fromTables.speech,     tables.speech),
+      movement:   locks.movement   ? prev.movement   : translateValue(prev.movement,   fromTables.movement,   tables.movement),
+      demeanor:   locks.demeanor   ? prev.demeanor   : translateValue(prev.demeanor,   fromTables.demeanor,   tables.demeanor),
     }));
 
     prevLangRef.current = lang;
-  }, [lang, tables, locks, setNpc]);
+  }, [lang, tables, locks, npc, setNpc]);
 
-  if (!npc.name) npc.name = generateName(npc.race, npc.gender);
-
-  const textOut = useMemo(
-    () => `${tr.fields.name}: ${npc.name}
+  // Hooks der afhænger af npc — men uden at bryde rækkefølgen:
+  const textOut = useMemo(() => {
+    if (!npc) return "";
+    return `${tr.fields.name}: ${npc.name}
 ${tr.fields.gender}: ${displayGenderFor(npc.race, npc.gender, tr)}
 ${tr.fields.race}: ${npc.race}
 ${tr.fields.profession}: ${npc.profession}
 ${tr.fields.appearance}: ${npc.appearance}
 ${tr.fields.speech}: ${npc.speech}
 ${tr.fields.movement}: ${npc.movement}
-${tr.fields.demeanor}: ${npc.demeanor}`,
-    [npc, tr]
-  );
+${tr.fields.demeanor}: ${npc.demeanor}`;
+  }, [npc, tr]);
 
-  const jsonOut = useMemo(
-    () => JSON.stringify(
+  const jsonOut = useMemo(() => {
+    if (!npc) return "{}";
+    return JSON.stringify(
       { ...npc, displayGender: displayGenderFor(npc.race, npc.gender, tr), lang },
       null, 2
-    ),
-    [npc, tr, lang]
-  );
+    );
+  }, [npc, tr, lang]);
 
   const copy = async (str) => {
-    try {
-      await navigator.clipboard.writeText(str);
-    } catch (e) {
-      console.log("Copy failed:", e);
-    }
+    try { await navigator.clipboard.writeText(str); }
+    catch (e) { console.log("Copy failed:", e); }
   };
+
+  // Nu må vi godt gate selve render-outputtet
+  if (!npc) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 grid place-items-center">
+        <p className="text-slate-300">Loader NPC…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
